@@ -9,6 +9,12 @@ services:
   api:
     ports:
       - "8000:8000"
+    # Em dev não há Traefik do Dokploy: a pasta vira um diretório local (os
+    # YAMLs ficam ali para conferência) e o HTTPS dos domínios é manual.
+    environment:
+      WHITELABEL_PROVISIONADOR: manual
+    volumes:
+      - ./infra/traefik-dynamic:/traefik-dynamic
   web:
     ports:
       - "3000:3000"

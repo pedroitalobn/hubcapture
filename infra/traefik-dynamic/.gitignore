@@ -1,0 +1,3 @@
+# YAMLs do white label em dev (docker-compose.override.yml). Não versionar o conteúdo.
+*
+!.gitignore

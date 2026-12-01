@@ -3505,6 +3505,15 @@ abre dado de ninguém; ela só decide a ROUPA.
   menu da conta). O MESMO `components/marca/EditorMarca.tsx` serve os dois
   (`admin` acrescenta o bloco de operação) e pré-visualiza ao vivo pelo CSS do
   servidor — o que se vê é o que vai ao ar.
+- **Deploy (Dokploy)**: o `docker-compose.yml` já liga o `traefik_arquivo` no
+  serviço `api` — monta `/etc/dokploy/traefik/dynamic` (o provider de arquivos
+  do Traefik do Dokploy, `TRAEFIK_DYNAMIC_DIR` sobrepõe) em `/traefik-dynamic` e
+  aponta a rota para `http://hubcapture-web:3000` (o `container_name`: "web" é
+  nome comum na `dokploy-network` compartilhada). Os valores são FIXOS no compose,
+  sem `${...}`, para um `.env` copiado não desligar o HTTPS; o painel admin ainda
+  sobrepõe. Em dev o override usa `manual` e a pasta `infra/traefik-dynamic`.
+  Pré-requisito: DNS `*.hubcapture.com.br` → IP do VPS. Marca criada ANTES do
+  provisionador ligado precisa de "Refazer HTTPS" no editor.
 - **Config** (painel admin, categoria `whitelabel`): `whitelabel_dominio_base`,
   `whitelabel_cname_alvo`, `whitelabel_subdominio_wildcard`,
   `whitelabel_provisionador`, `whitelabel_traefik_*`, `dokploy_*`.

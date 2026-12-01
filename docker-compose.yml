@@ -132,6 +132,23 @@ services:
       COLETA_TIMEOUT_SECONDS: ${COLETA_TIMEOUT_SECONDS:-900}
       DATABASE_URL: postgresql+asyncpg://hubcapture_app:${APP_DB_PASSWORD:-app_secret}@postgres:5432/${POSTGRES_DB:-hubcapture}
       DATABASE_MIGRATOR_URL: postgresql+asyncpg://${POSTGRES_USER:-hubcapture}:${POSTGRES_PASSWORD:-postgres_secret}@postgres:5432/${POSTGRES_DB:-hubcapture}
+      # ── White label (§69): HTTPS automático dos hosts das marcas ──
+      # A API escreve um YAML por host (marca.hubcapture.com.br e domínios
+      # próprios via CNAME) na pasta que o Traefik do Dokploy observa; rota e
+      # certificado Let's Encrypt saem em segundos, sem redeploy. Valores FIXOS
+      # (sem ${...}): o .env do servidor não pode desligar isto por acidente —
+      # só o painel admin (Providers & Config → White label) sobrepõe.
+      WHITELABEL_PROVISIONADOR: traefik_arquivo
+      WHITELABEL_TRAEFIK_DIR: /traefik-dynamic
+      # Destino que o TRAEFIK usa para chegar à web pela dokploy-network. É o
+      # container_name, não o nome do serviço: "web" é nome comum e a rede é
+      # compartilhada com os outros projetos do Dokploy — o DNS do Docker
+      # poderia mandar o tráfego da marca para a web de outro app.
+      WHITELABEL_TRAEFIK_SERVICO: http://hubcapture-web:3000
+    # Provider de arquivos do Traefik do Dokploy (o host do VPS). Leitura e
+    # escrita: a API cria e remove só os arquivos `hubcapture-wl-*.yml`.
+    volumes:
+      - ${TRAEFIK_DYNAMIC_DIR:-/etc/dokploy/traefik/dynamic}:/traefik-dynamic
     expose:
       - "8000"
     # O boot leva ~11s (espera o Postgres, roda alembic, compila bytecode) e o
