@@ -6,6 +6,11 @@ services:
   sbx-api:
     ports:
       - "8100:8000"
+    # sem Traefik do Dokploy em dev: HTTPS manual e pasta local
+    environment:
+      WHITELABEL_PROVISIONADOR: manual
+    volumes:
+      - ./infra/traefik-dynamic:/traefik-dynamic
   sbx-web:
     ports:
       - "3100:3000"

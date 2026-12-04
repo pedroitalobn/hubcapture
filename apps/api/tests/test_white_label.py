@@ -569,3 +569,71 @@ async def test_preview_escopado(seed_user) -> None:
         )
     j = r.json()
     assert ".marca-preview{" in j["css"] and j["fontes_urls"] and j["avisos"]
+
+
+# ── Sandbox (§67 × §69): marcas de teste vivem no host do PRÓPRIO sandbox ───
+
+
+@pytest.fixture
+def modo_sandbox(monkeypatch):
+    from src.core.config import settings
+
+    monkeypatch.setattr(settings, "sandbox", True)
+    monkeypatch.setattr(settings, "app_base_url", "https://sandbox.hubcapture.com.br")
+    # o .env do sandbox costuma ser cópia do da produção
+    monkeypatch.setattr(settings, "whitelabel_dominio_base", "hubcapture.com.br")
+    marcas.limpar_cache()
+    yield
+    marcas.limpar_cache()
+
+
+async def test_sandbox_usa_o_proprio_host_e_ignora_o_env(modo_sandbox) -> None:
+    assert await marcas.dominio_base() == "sandbox.hubcapture.com.br"
+    # o painel DO sandbox ainda manda
+    async with SessionLocal() as s, s.begin():
+        await config_service.definir(s, "whitelabel_dominio_base", "teste.exemplo.com.br")
+    assert await marcas.dominio_base() == "teste.exemplo.com.br"
+
+
+async def test_sandbox_links_e_rota_da_marca_ficam_no_sandbox(
+    seed_user, modo_sandbox, monkeypatch, tmp_path: Path
+) -> None:
+    admin = await seed_user("admin@hub.com")
+    await _promover(admin)
+    await _como(admin)
+    async with SessionLocal() as s, s.begin():
+        await config_service.definir(s, "whitelabel_provisionador", "traefik_arquivo")
+        await config_service.definir(s, "whitelabel_traefik_dir", str(tmp_path))
+
+    enviados: list[str] = []
+
+    async def _enviar(dest, assunto, txt, html=None, **_kw):  # noqa: ANN001
+        enviados.append(txt)
+        return True
+
+    monkeypatch.setattr("src.notifications.email.enviar", _enviar)
+    async with _cliente() as c:
+        m = await _criar_marca(c)
+        assert m["host_padrao"] == "gabinete.sandbox.hubcapture.com.br"
+        assert m["url"] == "https://gabinete.sandbox.hubcapture.com.br"
+        # rota com prefixo do sandbox — nunca colide com o arquivo da produção
+        arq = tmp_path / "hubcapture-sbx-wl-gabinete-sandbox-hubcapture-com-br.yml"
+        assert arq.exists() and "hcsbxwl-" in arq.read_text()
+        assert not (tmp_path / "hubcapture-wl-gabinete-sandbox-hubcapture-com-br.yml").exists()
+
+        r = await c.get("/api/v1/branding", params={"host": "gabinete.sandbox.hubcapture.com.br"})
+        assert r.json()["personalizada"] is True
+        # o próprio sandbox segue Hub Capture
+        r = await c.get("/api/v1/branding", params={"host": "sandbox.hubcapture.com.br"})
+        assert r.json()["personalizada"] is False
+
+        await c.post(f"/api/v1/brands/{m['id']}/invites", json={"email": "eq@gd.com"})
+    assert enviados and "https://gabinete.sandbox.hubcapture.com.br/accept-invite" in enviados[0]
+    assert "https://gabinete.hubcapture.com.br" not in enviados[0]
+
+
+async def test_sandbox_nao_chama_a_api_do_dokploy(modo_sandbox) -> None:
+    async with SessionLocal() as s, s.begin():
+        await config_service.definir(s, "whitelabel_provisionador", "dokploy")
+    r = await dominios.provisionar("gabinete.sandbox.hubcapture.com.br")
+    assert r.status == "manual" and "Dokploy" in r.detalhe

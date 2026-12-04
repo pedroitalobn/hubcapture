@@ -3514,6 +3514,18 @@ abre dado de ninguém; ela só decide a ROUPA.
   sobrepõe. Em dev o override usa `manual` e a pasta `infra/traefik-dynamic`.
   Pré-requisito: DNS `*.hubcapture.com.br` → IP do VPS. Marca criada ANTES do
   provisionador ligado precisa de "Refazer HTTPS" no editor.
+- **Sandbox (§67)**: as marcas de teste vivem em `<slug>.<host do sandbox>`
+  (ex.: `gabinete.sandbox.hubcapture.com.br`). No sandbox o domínio-base vem do
+  painel DO sandbox ou do host do `APP_BASE_URL` — o `.env` é IGNORADO
+  (`marcas._dominio_base_sandbox`, `config.valor_do_painel`): ele costuma ser
+  cópia do da produção, e o padrão `hubcapture.com.br` mandava link de convite
+  e logo do e-mail da marca de teste para a PRODUÇÃO. O `docker-compose.sandbox.yml`
+  liga o `traefik_arquivo` com a MESMA pasta do Traefik e destino
+  `hubcapture-sbx-web:3000`; os arquivos/routers levam prefixo `sbx`
+  (`hubcapture-sbx-wl-*.yml`, `hcsbxwl-*`), então um ambiente nunca apaga a rota
+  do outro. O modo `dokploy` fica desligado no sandbox (criaria o domínio no
+  projeto da produção). Pré-requisito: DNS `*.sandbox.hubcapture.com.br` → VPS
+  (o wildcard `*.hubcapture.com.br` não cobre dois níveis).
 - **Config** (painel admin, categoria `whitelabel`): `whitelabel_dominio_base`,
   `whitelabel_cname_alvo`, `whitelabel_subdominio_wildcard`,
   `whitelabel_provisionador`, `whitelabel_traefik_*`, `dokploy_*`.

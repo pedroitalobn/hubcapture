@@ -23,6 +23,7 @@ import socket
 import time
 import uuid
 from datetime import UTC, datetime
+from urllib.parse import urlsplit
 
 from fastapi import HTTPException, status
 from sqlalchemy import func, select, update
@@ -512,8 +513,25 @@ def avisos_de_contraste(tema: TemaMarca) -> list[str]:
 
 
 async def dominio_base() -> str:
+    if settings.sandbox:
+        return await _dominio_base_sandbox()
     valor = await config_service.resolver("whitelabel_dominio_base")
     return (valor or settings.whitelabel_dominio_base or "hubcapture.com.br").strip().lower()
+
+
+async def _dominio_base_sandbox() -> str:
+    """No sandbox (§67) a base é o PRÓPRIO host do sandbox: as marcas de teste
+    vivem em `<slug>.sandbox.hubcapture.com.br`. O `.env` é IGNORADO aqui de
+    propósito — ele costuma ser cópia do da produção, e o padrão
+    `hubcapture.com.br` mandaria links de e-mail, logo e convites da marca de
+    teste para a PRODUÇÃO (onde o convite nem existe). Vale o painel do
+    sandbox, se alguém gravou; senão, o host do APP_BASE_URL."""
+    gravado = await config_service.valor_do_painel("whitelabel_dominio_base")
+    if gravado and gravado.strip():
+        return gravado.strip().lower()
+    app_base = (await config_service.resolver("app_base_url")) or settings.app_base_url
+    host = normalizar_host(urlsplit(app_base or "").netloc)
+    return host or "localhost"
 
 
 def normalizar_host(host: str | None) -> str:
