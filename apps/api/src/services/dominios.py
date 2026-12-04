@@ -53,12 +53,25 @@ async def modo() -> str:
     return m if m in MODOS else "manual"
 
 
+def _prefixo() -> str:
+    """Produção e sandbox (§67) escrevem na MESMA pasta do Traefik do VPS: o
+    prefixo próprio do sandbox impede que um apague ou sobrescreva a rota do
+    outro."""
+    return "sbx" if settings.sandbox else ""
+
+
 def _nome_arquivo(host: str) -> str:
-    return "hubcapture-wl-" + host.replace(".", "-") + ".yml"
+    prefixo = f"{_prefixo()}-" if _prefixo() else ""
+    return f"hubcapture-{prefixo}wl-" + host.replace(".", "-") + ".yml"
 
 
 def yaml_traefik(
-    host: str, servico: str, certresolver: str, entrada_http: str, entrada_https: str
+    host: str,
+    servico: str,
+    certresolver: str,
+    entrada_http: str,
+    entrada_https: str,
+    prefixo: str = "",
 ) -> str:
     """Config dinâmica do Traefik para UM host (puro, sem PyYAML).
 
@@ -69,7 +82,7 @@ def yaml_traefik(
     """
     if not _HOST.match(host):
         raise ValueError(f"host inválido: {host!r}")
-    nome = "hcwl-" + host.replace(".", "-")
+    nome = f"hc{prefixo}wl-" + host.replace(".", "-")
     return (
         "# gerado pelo Hub Capture (white label) — não editar à mão\n"
         "http:\n"
@@ -115,6 +128,7 @@ async def _traefik(host: str, remover: bool) -> Resultado:
             await _cfg("whitelabel_traefik_certresolver", "letsencrypt"),
             http_ or "web",
             https_ or "websecure",
+            prefixo=_prefixo(),
         )
         temporario = caminho.with_suffix(".tmp")
         temporario.write_text(conteudo, encoding="utf-8")
@@ -170,12 +184,17 @@ async def _dokploy(host: str, remover: bool) -> Resultado:
 
 
 async def provisionar(host: str) -> Resultado:
-    if settings.sandbox:
-        return Resultado("manual", "Sandbox: domínios não são provisionados neste ambiente.")
     m = await modo()
     if m == "traefik_arquivo":
+        # vale também no sandbox: é só um arquivo local, sem saída externa
         return await _traefik(host, remover=False)
     if m == "dokploy":
+        if settings.sandbox:
+            # a API do Dokploy criaria o domínio no projeto da PRODUÇÃO
+            return Resultado(
+                "manual",
+                "Sandbox: o provisionamento pelo Dokploy fica desligado — use traefik_arquivo.",
+            )
         return await _dokploy(host, remover=False)
     return Resultado(
         "manual",
@@ -184,12 +203,10 @@ async def provisionar(host: str) -> Resultado:
 
 
 async def desprovisionar(host: str) -> Resultado:
-    if settings.sandbox:
-        return Resultado("manual", "Sandbox.")
     m = await modo()
     if m == "traefik_arquivo":
         return await _traefik(host, remover=True)
-    if m == "dokploy":
+    if m == "dokploy" and not settings.sandbox:
         return await _dokploy(host, remover=True)
     return Resultado("manual", "Remova o domínio do proxy manualmente.")
 

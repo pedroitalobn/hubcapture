@@ -301,7 +301,13 @@ CATALOGO: list[dict] = [
     # Plataforma — aparência do app. A flag permite portar a UI v2 → v1 sem
     # deploy: o web lê a versão ativa em GET /ui (público) e aplica `data-ui`.
     # ── White label (§69): domínios das marcas ──
-    _c("whitelabel_dominio_base", "Domínio-base dos subdomínios (marca.<base>)", "whitelabel", False, "wl_dominios"),
+    _c(
+        "whitelabel_dominio_base",
+        "Domínio-base dos subdomínios (marca.<base>)",
+        "whitelabel",
+        False,
+        "wl_dominios",
+    ),
     _c(
         "whitelabel_cname_alvo",
         "Alvo fixo do CNAME dos domínios próprios (vazio = subdomínio da marca)",
@@ -323,14 +329,44 @@ CATALOGO: list[dict] = [
         False,
         "wl_provisionamento",
     ),
-    _c("whitelabel_traefik_dir", "Traefik: pasta do provider de arquivos", "whitelabel", False, "wl_traefik"),
-    _c("whitelabel_traefik_servico", "Traefik: URL interna da web", "whitelabel", False, "wl_traefik"),
-    _c("whitelabel_traefik_certresolver", "Traefik: certResolver (padrão letsencrypt)", "whitelabel", False, "wl_traefik"),
-    _c("whitelabel_traefik_entrypoints", "Traefik: entrypoints http,https (padrão web,websecure)", "whitelabel", False, "wl_traefik"),
+    _c(
+        "whitelabel_traefik_dir",
+        "Traefik: pasta do provider de arquivos",
+        "whitelabel",
+        False,
+        "wl_traefik",
+    ),
+    _c(
+        "whitelabel_traefik_servico",
+        "Traefik: URL interna da web",
+        "whitelabel",
+        False,
+        "wl_traefik",
+    ),
+    _c(
+        "whitelabel_traefik_certresolver",
+        "Traefik: certResolver (padrão letsencrypt)",
+        "whitelabel",
+        False,
+        "wl_traefik",
+    ),
+    _c(
+        "whitelabel_traefik_entrypoints",
+        "Traefik: entrypoints http,https (padrão web,websecure)",
+        "whitelabel",
+        False,
+        "wl_traefik",
+    ),
     _c("dokploy_url", "Dokploy: URL do painel (https://…)", "whitelabel", False, "wl_dokploy"),
     _c("dokploy_api_key", "Dokploy: API key", "whitelabel", True, "wl_dokploy"),
     _c("dokploy_compose_id", "Dokploy: composeId do projeto", "whitelabel", False, "wl_dokploy"),
-    _c("dokploy_servico", "Dokploy: serviço do compose (padrão web)", "whitelabel", False, "wl_dokploy"),
+    _c(
+        "dokploy_servico",
+        "Dokploy: serviço do compose (padrão web)",
+        "whitelabel",
+        False,
+        "wl_dokploy",
+    ),
     _c(
         "dokploy_redeploy",
         "Dokploy: redeploy do compose após criar domínio (on|off)",
@@ -413,6 +449,25 @@ async def get_valor(session: AsyncSession, chave: str) -> str | None:
             return decifrar(row.valor)
         return row.valor
     return _default(chave)
+
+
+async def valor_do_painel(chave: str) -> str | None:
+    """Só o que foi gravado NO PAINEL deste ambiente — sem cair no `.env`.
+
+    Para chave cujo `.env` não é confiável no ambiente: no sandbox (§67) o
+    `.env` costuma ser cópia do da produção, e um padrão de produção ali faria
+    o sandbox apontar para fora dele (ex.: o domínio-base do white label).
+    Banco fora do ar = None (quem chama decide a retaguarda).
+    """
+    try:
+        async with SessionLocal() as s:
+            row = await _row(s, chave)
+            if row is None or row.valor is None:
+                return None
+            return decifrar(row.valor) if row.cifrado else row.valor
+    except Exception:
+        log.warning("configuração %r: banco indisponível ao ler o painel", chave)
+        return None
 
 
 async def listar_catalogo(session: AsyncSession) -> list[dict]:

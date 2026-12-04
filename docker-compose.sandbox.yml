@@ -94,6 +94,18 @@ services:
       SANDBOX_RESET_HORA_UTC: ${SANDBOX_RESET_HORA_UTC:-6}
       # o acesso demo de vendas não faz sentido aqui
       DEMO_ATIVO: "off"
+      # ── White label (§69) no sandbox ──
+      # As marcas de teste vivem em <slug>.<host do sandbox> (ex.:
+      # gabinete.sandbox.hubcapture.com.br) — o domínio-base sai do
+      # APP_BASE_URL, nunca do .env. Rota + HTTPS pela mesma pasta do Traefik
+      # da produção, com arquivos prefixados `hubcapture-sbx-wl-` (um ambiente
+      # nunca toca a rota do outro). Exige o DNS *.sandbox.<domínio> → VPS.
+      WHITELABEL_PROVISIONADOR: traefik_arquivo
+      WHITELABEL_TRAEFIK_DIR: /traefik-dynamic
+      # container_name único: o Traefik alcança a web do SANDBOX, não a da produção
+      WHITELABEL_TRAEFIK_SERVICO: http://hubcapture-sbx-web:3000
+    volumes:
+      - ${TRAEFIK_DYNAMIC_DIR:-/etc/dokploy/traefik/dynamic}:/traefik-dynamic
     expose:
       - "8000"
     healthcheck:

@@ -177,6 +177,13 @@ total, no pior caso).
    deve trazer `"sandbox": true`. O site mostra a faixa amarela "Ambiente de
    testes" em todas as telas.
 
+**Marcas (white label) no sandbox — opcional.** As marcas criadas no sandbox
+respondem em `<slug>.sandbox.seudominio.com.br`. Para isso, crie no DNS o
+registro `*.sandbox.seudominio.com.br` apontando para o IP do VPS (o wildcard
+`*.seudominio.com.br` não cobre dois níveis). O compose já monta a pasta do
+Traefik e cria a rota + HTTPS de cada marca sozinho. Links de convite e logo dos
+e-mails das marcas de teste apontam para o sandbox, nunca para a produção.
+
 Os serviços do sandbox se chamam `sbx-*` de propósito. A produção e o sandbox
 dividem a rede do proxy (`dokploy-network`); se os dois tivessem um serviço
 `api` nela, a web de um poderia acabar falando com a API do outro.
