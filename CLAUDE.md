@@ -3455,6 +3455,25 @@ abre dado de ninguém; ela só decide a ROUPA.
   `AuthShell` (imagem, título, subtítulo, frase e rodapé do login), trilhos do
   painel e do admin e o nome do assistente no `DynamicIsland`. O link "Criar
   conta" some no host de marca com cadastro fechado.
+- **Superfícies e neutros**: `CoresMarca` aceita também `fundo_claro`, `card_claro`,
+  `fundo_escuro`, `card_escuro` (opcionais; vencem as derivadas do tom escuro — card
+  também pinta menu/header/campo; fundo escuro também é o campo "afundado"). Qualquer
+  cor definida troca os neutros de TEXTO do Hub (cinzas esverdeados — placeholder,
+  metadado, menu) por cinzas neutros tingidos pelo tom escuro. `avisos_de_contraste`
+  alerta card/fundo sem leitura.
+- **Pré-visualização com tema próprio**: o editor tem switch Claro/Escuro;
+  `data-tema` no `.marca-preview` aplica os tokens globais de cada tema no elemento
+  (`[data-tema="claro"]` e `.marca-preview[data-tema="escuro"]` nos blocos de token do
+  `globals.css`) e o CSS de preview da marca segue a mesma escada de especificidade do
+  site (`div.marca-preview` / `div.marca-preview[data-tema="escuro"]`). No escuro a
+  prévia mostra o `logo_escuro`.
+- **Login sem imagem própria**: a arte padrão sai em cinza + camada do acento
+  (`mix-blend-mode: color`) — a troca de acento recolore a imagem.
+- **Web resolve a marca com cache PRÓPRIO** (`lib/marca-servidor.ts`, 30s em memória,
+  falha serve a última resposta boa e loga `[marca] …`), nunca o data cache do Next
+  nem `AbortSignal.timeout` (em produção quebrava o stream: "transformAlgorithm is not
+  a function" e a página caía no padrão). A web chama a API por `hubcapture-api`
+  (container_name), não por `api`.
 - **Fora do site, quem assina é a marca da CONTA** (`services/identidade.py`):
   um `ContextVar` com a `Identidade` (nome, assistente, cores, url_base, logo)
   que e-mail (`email_templates._tabela`, remetente com o NOME da marca e o

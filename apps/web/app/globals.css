@@ -75,7 +75,10 @@
   --radius-control: 6px;
 }
 
-:root {
+/* `[data-tema="claro"]`: a pré-visualização do editor de marca (§69) força
+   o claro no próprio elemento, mesmo com o painel no escuro. */
+:root,
+[data-tema="claro"] {
   color-scheme: light dark;
 
   /* ── Claro: canvas #F3F7F5 com cards brancos ── */
@@ -169,10 +172,12 @@
      query em qualquer sistema — os dois blocos andam em sincronia.
    `color-scheme` acompanha (controles de formulário e scrollbar nativos
    seguiam o SO mesmo com o tema forçado). */
-:root[data-theme="light"] {
+:root[data-theme="light"],
+.marca-preview[data-tema="claro"] {
   color-scheme: light;
 }
-:root[data-theme="dark"] {
+:root[data-theme="dark"],
+.marca-preview[data-tema="escuro"] {
   color-scheme: dark;
 }
 
@@ -242,7 +247,8 @@
 }
 
 /* Escuro FORÇADO pelo usuário — mesmos tokens do bloco media acima. */
-:root[data-theme="dark"] {
+:root[data-theme="dark"],
+.marca-preview[data-tema="escuro"] {
   --surface: #08201e;
   --surface-2: #12312d;
   --surface-3: #1a3c37;
@@ -1457,7 +1463,8 @@ p {
    e na UI v1 (flag da plataforma, §48).
    ============================================================ */
 
-:root {
+:root,
+[data-tema="claro"] {
   /* Campo com superfície própria: transparente, o input sumia no
      canvas e a única resposta ao foco era a borda mudar de cor. */
   --field-bg: rgba(255, 255, 255, 0.66);
@@ -1496,7 +1503,8 @@ p {
     --focus-ring: color-mix(in srgb, var(--color-accent) 55%, transparent);
   }
 }
-:root[data-theme="dark"] {
+:root[data-theme="dark"],
+.marca-preview[data-tema="escuro"] {
   --field-bg: rgba(255, 255, 255, 0.035);
   --field-bg-hover: rgba(255, 255, 255, 0.06);
   --field-bg-focus: rgba(255, 255, 255, 0.08);

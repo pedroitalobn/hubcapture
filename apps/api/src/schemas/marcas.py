@@ -52,8 +52,23 @@ class CoresMarca(BaseModel):
     escuro: str | None = None
     # a cor de AÇÃO no tema claro (botão, link) — precisa de contraste no branco
     acao: str | None = None
+    # superfícies por tema: o canvas (fundo da página) e os cards. Ausente =
+    # derivado do tom escuro (ou o padrão do Hub)
+    fundo_claro: str | None = None
+    card_claro: str | None = None
+    fundo_escuro: str | None = None
+    card_escuro: str | None = None
 
-    _hex = field_validator("acento", "escuro", "acao", mode="before")(_hex_ou_none)
+    _hex = field_validator(
+        "acento",
+        "escuro",
+        "acao",
+        "fundo_claro",
+        "card_claro",
+        "fundo_escuro",
+        "card_escuro",
+        mode="before",
+    )(_hex_ou_none)
 
 
 class TemaMarca(BaseModel):

@@ -56,7 +56,47 @@ def test_preview_fica_escopado_e_religa_os_aliases() -> None:
     css = marcas.montar_css(TemaMarca(cores={"acento": "#ff5500"}), seletor=".marca-preview")
     assert ".marca-preview{" in css and "html:root" not in css
     assert "--color-brand:var(--brand)" in css
-    assert ':root[data-theme="dark"] .marca-preview{' in css
+    # o tema da pré-visualização é do próprio elemento (switch do editor), não
+    # o do painel
+    assert 'div.marca-preview[data-tema="escuro"]{' in css
+    assert "prefers-color-scheme" not in css
+    assert "--color-ink:var(--ink)" in css
+
+
+def test_neutros_de_texto_saem_do_verde_do_hub() -> None:
+    css = marcas.montar_css(TemaMarca(cores={"acento": "#276de0"}))
+    claro = css.split("}")[0]
+    # placeholder/metadado/menu: cinzas neutros, não o #4e5f59/#7c8c86 do Hub
+    assert "--ink-2:#4f565c" in claro and "--ink-3:#7a8288" in claro
+    assert "--nav-ink:#4f565c" in claro
+    assert "--surface:#f4f5f6" in claro  # sem tom escuro, canvas neutro
+    assert "#4e5f59" not in css and "#7c8c86" not in css
+
+
+def test_fundo_e_card_por_tema() -> None:
+    tema = TemaMarca(
+        cores={
+            "escuro": "#212121",
+            "fundo_claro": "#F5F5F5",
+            "card_claro": "#FFFFFF",
+            "fundo_escuro": "#212529",
+            "card_escuro": "#343A40",
+        }
+    )
+    css = marcas.montar_css(tema)
+    claro, escuro = css.split("@media")[0], css.split('html:root[data-theme="dark"]')[1]
+    assert "--surface:#f5f5f5" in claro and "--card:#ffffff" in claro
+    assert "--nav-bg:#ffffff" in claro
+    # escolhidas à mão vencem as derivadas do tom escuro
+    assert "--surface:#212529" in escuro and "--card:#343a40" in escuro
+    assert "--nav-bg:#343a40" in escuro
+    assert escuro.count("--surface:") == 1
+
+
+def test_aviso_de_contraste_do_card() -> None:
+    avisos = marcas.avisos_de_contraste(TemaMarca(cores={"card_claro": "#333333"}))
+    assert any("card do tema claro" in a for a in avisos)
+    assert not marcas.avisos_de_contraste(TemaMarca(cores={"card_escuro": "#343a40"}))
 
 
 def test_forma_fontes_titulos_e_icones() -> None:
