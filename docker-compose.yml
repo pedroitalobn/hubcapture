@@ -180,8 +180,15 @@ services:
         # da web e o Next repassa à API via rede interna (API_INTERNAL_URL).
         # Só defina NEXT_PUBLIC_API_URL se a API tiver domínio público próprio.
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-}
-        API_INTERNAL_URL: ${API_INTERNAL_URL:-http://api:8000}
+        # container_name, não o nome do serviço: "api" é nome comum e a web
+        # também está na dokploy-network (compartilhada com outros projetos) —
+        # o DNS do Docker podia responder com o "api" de outro stack.
+        API_INTERNAL_URL: ${API_INTERNAL_URL:-http://hubcapture-api:8000}
     container_name: hubcapture-web
+    environment:
+      # runtime (layout do servidor busca a marca do host, §69); o rewrite do
+      # /api/v1 usa o valor congelado no build — os dois precisam bater
+      API_INTERNAL_URL: ${API_INTERNAL_URL:-http://hubcapture-api:8000}
     depends_on:
       - api
     expose:

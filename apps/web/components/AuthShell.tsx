@@ -71,27 +71,43 @@ export function BrandMark({ size = "base" }: { size?: "base" | "lg" }) {
   );
 }
 
+const IMAGEM_PADRAO = "url('/login-hero.jpg'), url('/login-hero.svg')";
+
 /**
  * Coluna de imagem do login: imagem gerada (topografia do território) como
  * fundo full-bleed. Se /login-hero.jpg não existir, o fundo escuro da marca
- * segura o visual. A arte ainda é a da paleta antiga (lime amarelado) —
- * regerar com o verde #43CF9B é item aberto do redesign.
+ * segura o visual.
+ *
+ * White label (§69): a marca que enviou a própria imagem usa a dela. A que NÃO
+ * enviou recebe a MESMA arte do Hub, recolorida na cor de acento da marca —
+ * a foto vira tons de cinza e uma camada do acento em `mix-blend-mode: color`
+ * devolve a cor (o matiz e a saturação vêm do acento, a luz vem da foto). O
+ * acento sai do token `--color-accent` que o CSS da marca já define, então a
+ * troca de cor no editor recolore a imagem sem upload nenhum.
  */
 function ImagePanel() {
   const marca = useMarca();
-  const imagem = marca.login_imagem_url
-    ? `url('${marca.login_imagem_url}')`
-    : marca.personalizada
-      ? "none"
-      : "url('/login-hero.jpg'), url('/login-hero.svg')";
+  const propria = marca.login_imagem_url;
+  const tingir = !propria && marca.personalizada;
   return (
-    <div
-      className="anim-page-delayed relative hidden overflow-hidden rounded-[20px] border border-hairline bg-brand-dark bg-cover bg-center lg:block"
-      style={{
-        // tenta o asset gerado (Magnific); sem ele, cai no SVG topográfico
-        backgroundImage: imagem,
-      }}
-    >
+    <div className="anim-page-delayed relative isolate hidden overflow-hidden rounded-[20px] border border-hairline bg-brand-dark lg:block">
+      <div
+        aria-hidden
+        className="absolute inset-0 bg-cover bg-center"
+        style={{
+          backgroundImage: propria ? `url('${propria}')` : IMAGEM_PADRAO,
+          // cinza um pouco mais claro: a arte original é escura e o acento
+          // precisa de luz para aparecer
+          filter: tingir ? "grayscale(1) brightness(1.25) contrast(1.1)" : undefined,
+        }}
+      />
+      {tingir ? (
+        <div
+          aria-hidden
+          className="absolute inset-0"
+          style={{ backgroundColor: "var(--color-accent)", mixBlendMode: "color" }}
+        />
+      ) : null}
       {/* rodapé da imagem: marca + assinatura em mono */}
       <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-abyss/80 to-transparent p-8">
         <span className="inline-flex items-center gap-2 font-mono text-[13px] tracking-[-0.02em] text-paper">
