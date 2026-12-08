@@ -3531,6 +3531,28 @@
             ],
             "title": "Acento"
           },
+          "card_claro": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Card Claro"
+          },
+          "card_escuro": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Card Escuro"
+          },
           "escuro": {
             "anyOf": [
               {
@@ -3541,6 +3563,28 @@
               }
             ],
             "title": "Escuro"
+          },
+          "fundo_claro": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fundo Claro"
+          },
+          "fundo_escuro": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fundo Escuro"
           }
         },
         "title": "CoresMarca",

@@ -4416,8 +4416,16 @@ export interface components {
             acao?: string | null;
             /** Acento */
             acento?: string | null;
+            /** Card Claro */
+            card_claro?: string | null;
+            /** Card Escuro */
+            card_escuro?: string | null;
             /** Escuro */
             escuro?: string | null;
+            /** Fundo Claro */
+            fundo_claro?: string | null;
+            /** Fundo Escuro */
+            fundo_escuro?: string | null;
         };
         /**
          * CriterioAlertaRead

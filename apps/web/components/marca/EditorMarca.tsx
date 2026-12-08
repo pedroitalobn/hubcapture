@@ -22,7 +22,16 @@ type Opcoes = components["schemas"]["OpcoesMarca"];
 type Membro = components["schemas"]["MembroMarca"];
 type Convite = components["schemas"]["ConviteRead"];
 
-const PADRAO_CORES = { acento: "#43cf9b", escuro: "#031918", acao: "#1c6555" };
+const PADRAO_CORES = {
+  acento: "#43cf9b",
+  escuro: "#031918",
+  acao: "#1c6555",
+  fundo_claro: "#f3f7f5",
+  card_claro: "#ffffff",
+  fundo_escuro: "#08201e",
+  card_escuro: "#0e2a27",
+};
+type ChaveCor = keyof typeof PADRAO_CORES;
 
 const STATUS_DOMINIO: Record<string, { rotulo: string; tom: BadgeTone }> = {
   pendente: { rotulo: "Aguardando DNS", tom: "neutral" },
@@ -160,11 +169,29 @@ function CampoCor({
 }
 
 /** Mini-tela que veste o tema do rascunho (classes reais do design system). */
-function Previa({ marca, tema, css, fontes }: { marca: Marca; tema: Tema; css: string; fontes: string[] }) {
-  const logo = marca.assets?.find((a) => a.tipo === "logo")?.url;
+function Previa({
+  marca,
+  tema,
+  css,
+  fontes,
+  modo,
+}: {
+  marca: Marca;
+  tema: Tema;
+  css: string;
+  fontes: string[];
+  modo: "claro" | "escuro";
+}) {
+  const logoClaro = marca.assets?.find((a) => a.tipo === "logo")?.url;
+  const logoEscuro = marca.assets?.find((a) => a.tipo === "logo_escuro")?.url;
+  // no escuro, a versão para fundo escuro (quando a marca enviou uma)
+  const logo = modo === "escuro" ? (logoEscuro ?? logoClaro) : logoClaro;
   const nome = tema.nome_exibicao || marca.nome;
   return (
-    <div className="marca-preview flex flex-col overflow-hidden rounded-[var(--radius-card)] border border-hairline bg-surface text-ink">
+    <div
+      data-tema={modo}
+      className="marca-preview flex flex-col overflow-hidden rounded-[var(--radius-card)] border border-hairline bg-surface text-ink"
+    >
       {fontes.map((href) => (
         <link key={href} rel="stylesheet" href={href} />
       ))}
@@ -227,6 +254,15 @@ export function EditorMarca({
   const [opcoes, setOpcoes] = useState<Opcoes | null>(null);
   const [tema, setTema] = useState<Tema | null>(null);
   const [nome, setNome] = useState("");
+  // começa no tema em que o painel está; depois é do editor
+  const [modoPrevia, setModoPrevia] = useState<"claro" | "escuro">("claro");
+  useEffect(() => {
+    const raiz = document.documentElement.getAttribute("data-theme");
+    const escuro =
+      raiz === "dark" ||
+      (raiz !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    setModoPrevia(escuro ? "escuro" : "claro");
+  }, []);
   const [preview, setPreview] = useState<{ css: string; fontes: string[]; avisos: string[] }>({
     css: "",
     fontes: [],
@@ -302,7 +338,7 @@ export function EditorMarca({
   const mudar = useCallback(<K extends keyof Tema>(chave: K, valor: Tema[K]) => {
     setTema((t) => (t ? { ...t, [chave]: valor } : t));
   }, []);
-  const mudarCor = useCallback((chave: "acento" | "escuro" | "acao", valor: string | null) => {
+  const mudarCor = useCallback((chave: ChaveCor, valor: string | null) => {
     setTema((t) => (t ? { ...t, cores: { ...(t.cores ?? {}), [chave]: valor } } : t));
   }, []);
 
@@ -501,7 +537,7 @@ export function EditorMarca({
 
           <Secao
             titulo="Cores"
-            descricao="Três cores bastam: o resto da paleta (tons claros, tema escuro, contraste do texto) é derivado delas."
+            descricao="Três cores bastam: o resto da paleta (tons claros, tema escuro, textos neutros, contraste) é derivado delas. Fundo e cards podem ser fixados à mão."
           >
             <div className="grid gap-4 sm:grid-cols-3">
               <CampoCor
@@ -524,6 +560,43 @@ export function EditorMarca({
                 padrao={PADRAO_CORES.acao}
                 ajuda="Botões e links no tema claro."
                 aoMudar={(v) => mudarCor("acao", v)}
+              />
+            </div>
+            <div className="flex flex-col gap-1">
+              <span className="field-label">Superfícies (opcional)</span>
+              <span className="text-xs text-ink-3">
+                Fundo da página e cor dos cards, menu e header em cada tema. Vazio = derivado do
+                tom escuro.
+              </span>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <CampoCor
+                rotulo="Fundo · claro"
+                valor={cores.fundo_claro}
+                padrao={PADRAO_CORES.fundo_claro}
+                ajuda="Atrás dos cards, no tema claro."
+                aoMudar={(v) => mudarCor("fundo_claro", v)}
+              />
+              <CampoCor
+                rotulo="Cards · claro"
+                valor={cores.card_claro}
+                padrao={PADRAO_CORES.card_claro}
+                ajuda="Cards, menu e header no claro."
+                aoMudar={(v) => mudarCor("card_claro", v)}
+              />
+              <CampoCor
+                rotulo="Fundo · escuro"
+                valor={cores.fundo_escuro}
+                padrao={PADRAO_CORES.fundo_escuro}
+                ajuda="Atrás dos cards, no tema escuro."
+                aoMudar={(v) => mudarCor("fundo_escuro", v)}
+              />
+              <CampoCor
+                rotulo="Cards · escuro"
+                valor={cores.card_escuro}
+                padrao={PADRAO_CORES.card_escuro}
+                ajuda="Cards, menu e header no escuro."
+                aoMudar={(v) => mudarCor("card_escuro", v)}
               />
             </div>
             {preview.avisos.length > 0 && (
@@ -900,10 +973,27 @@ export function EditorMarca({
         </div>
 
         <aside className="flex min-w-0 flex-col gap-2 xl:sticky xl:top-20 xl:self-start">
-          <p className="label-mono">Pré-visualização</p>
-          <Previa marca={marca} tema={tema} css={preview.css} fontes={preview.fontes} />
+          <div className="flex items-center justify-between gap-2">
+            <p className="label-mono">Pré-visualização</p>
+            <Segmentado
+              opcoes={[
+                { chave: "claro", rotulo: "Claro" },
+                { chave: "escuro", rotulo: "Escuro" },
+              ]}
+              valor={modoPrevia}
+              aoMudar={setModoPrevia}
+              rotulo="Tema da pré-visualização"
+            />
+          </div>
+          <Previa
+            marca={marca}
+            tema={tema}
+            css={preview.css}
+            fontes={preview.fontes}
+            modo={modoPrevia}
+          />
           <p className="text-xs text-ink-3">
-            Segue o tema claro/escuro escolhido no seu menu da conta — troque lá para conferir os dois.
+            Alterne para conferir os dois temas — o site segue o que cada usuário escolher.
           </p>
         </aside>
       </div>

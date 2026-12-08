@@ -400,6 +400,117 @@ def montar_css(
             }
         )
 
+    if any(cores.model_dump().values()):
+        # Neutros de TEXTO: os do Hub são cinzas esverdeados (#4e5f59…) e
+        # sobravam verdes numa marca azul — placeholder, metadado, item do
+        # menu. Viram cinzas neutros, levemente tingidos pelo tom escuro da
+        # marca (quando há), com o mesmo contraste dos originais.
+        def neutro(cinza: str, peso: float) -> str:
+            return misturar(E, cinza, peso) if E else cinza
+
+        ink, ink2, ink3 = neutro("#1f2328", 0.3), neutro("#4f565c", 0.22), neutro("#7a8288", 0.18)
+        claro.update(
+            {
+                "--ink": ink,
+                "--ink-2": ink2,
+                "--ink-3": ink3,
+                "--nav-ink": ink2,
+                "--nav-ink-2": ink2,
+                "--nav-ink-3": ink3,
+                "--nav-ink-strong": ink,
+                "--nav-scroll": neutro("#cfd4d8", 0.12),
+                "--btn-face-hover": neutro("#eef0f1", 0.05),
+                "--grad-card": (
+                    f"linear-gradient(180deg, #ffffff 0%, {neutro('#fafbfb', 0.02)} 100%)"
+                ),
+            }
+        )
+        if not E:
+            # sem tom escuro, os neutros de superfície do claro também saem
+            # do verde do Hub
+            claro.update(
+                {
+                    "--surface": "#f4f5f6",
+                    "--surface-2": "#eef0f1",
+                    "--surface-3": "#e3e6e8",
+                    "--hairline": "#e3e6e8",
+                    "--hairline-strong": "#d0d5d9",
+                    "--nav-hover-bg": "#eef0f1",
+                    "--nav-surface": "#f4f5f6",
+                    "--nav-hairline": "#e3e6e8",
+                }
+            )
+        sombra = _rgba(E or "#16191c", 0.08)
+        claro["--elev-1"] = f"0 0 30px {sombra}"
+        claro["--elev-header"] = f"0 2px 20px {sombra}"
+        claro["--elev-2"] = f"0 4px 40px {_rgba(E or '#16191c', 0.14)}"
+        escuro_tk.update(
+            {
+                "--ink": neutro("#f3f5f6", 0.06),
+                "--ink-2": neutro("#b5bdc3", 0.12),
+                "--ink-3": neutro("#8a939a", 0.12),
+                "--nav-ink": neutro("#d0d6da", 0.08),
+                "--nav-ink-2": neutro("#aab3b9", 0.1),
+                "--nav-ink-3": neutro("#7f8990", 0.1),
+                "--nav-scroll": misturar("#ffffff", E or "#16191c", 0.18),
+            }
+        )
+
+    # Superfícies escolhidas à mão vencem as derivadas do tom escuro.
+    if cores.fundo_claro:
+        f = cores.fundo_claro
+        claro.update(
+            {
+                "--surface": f,
+                "--surface-2": misturar("#000000", f, 0.03),
+                "--surface-3": misturar("#000000", f, 0.07),
+                "--nav-surface": f,
+            }
+        )
+    if cores.card_claro:
+        k = cores.card_claro
+        claro.update(
+            {
+                "--card": k,
+                "--glass": k,
+                "--grad-card": f"linear-gradient(180deg, {k} 0%, {k} 100%)",
+                "--nav-bg": k,
+                "--nav-menu-bg": k,
+                "--btn-face": k,
+                "--field-bg": k,
+                "--field-bg-hover": k,
+                "--field-bg-focus": k,
+            }
+        )
+    if cores.fundo_escuro:
+        f = cores.fundo_escuro
+        escuro_tk.update(
+            {
+                "--surface": f,
+                "--surface-2": misturar("#ffffff", f, 0.06),
+                "--surface-3": misturar("#ffffff", f, 0.1),
+                # campo "afundado" no tom do fundo, dentro do card
+                "--field-bg": f,
+                "--field-bg-hover": misturar("#ffffff", f, 0.03),
+                "--field-bg-focus": misturar("#ffffff", f, 0.05),
+            }
+        )
+    if cores.card_escuro:
+        k = cores.card_escuro
+        escuro_tk.update(
+            {
+                # menu, header e cards na mesma superfície (como no claro)
+                "--nav-bg": k,
+                "--card": k,
+                "--glass": k,
+                "--card-border": misturar("#ffffff", k, 0.07),
+                "--hairline": misturar("#ffffff", k, 0.1),
+                "--hairline-strong": misturar("#ffffff", k, 0.18),
+                "--grad-card": f"linear-gradient(180deg, {k} 0%, {k} 100%)",
+                "--nav-menu-bg": misturar("#ffffff", k, 0.03),
+            }
+        )
+
     raios = FORMAS.get(tema.forma, {}).get("raios", {})
     for nome, px in raios.items():
         claro[f"--radius-{nome}"] = f"{px}px"
@@ -440,6 +551,9 @@ def montar_css(
                 "--color-surface-3": "var(--surface-3)",
                 "--color-card": "var(--card)",
                 "--color-hairline": "var(--hairline)",
+                "--color-ink": "var(--ink)",
+                "--color-ink-2": "var(--ink-2)",
+                "--color-ink-3": "var(--ink-3)",
             }
         )
 
@@ -448,17 +562,23 @@ def montar_css(
     # em que o Next/React insere as folhas de estilo no <head>. O claro
     # (0,1,1) continua abaixo dos blocos escuros do globals (0,2,0), e os
     # escuros da marca (0,2,1) acima deles — a mesma escada, um degrau acima.
-    raiz = seletor if preview else "html:root"
+    #
+    # Na pré-visualização o tema é do PRÓPRIO elemento (`data-tema`, com o
+    # switch claro/escuro do editor), não o do painel. Escada no elemento:
+    # globals claro `[data-tema="claro"]` (0,1,0) < marca claro
+    # `div.marca-preview` (0,1,1) < globals escuro
+    # `.marca-preview[data-tema="escuro"]` (0,2,0) < marca escuro
+    # `div.marca-preview[data-tema="escuro"]` (0,2,1) — a mesma do site.
+    raiz = f"div{seletor}" if preview else "html:root"
     partes.append(_bloco(raiz, claro))
     if escuro_tk:
         if preview:
-            sel_media = f':root:not([data-theme="light"]) {seletor}'
-            sel_forcado = f':root[data-theme="dark"] {seletor}'
+            partes.append(_bloco(f'div{seletor}[data-tema="escuro"]', escuro_tk))
         else:
             sel_media = 'html:root:not([data-theme="light"])'
             sel_forcado = 'html:root[data-theme="dark"]'
-        partes.append(f"@media (prefers-color-scheme: dark){{{_bloco(sel_media, escuro_tk)}}}")
-        partes.append(_bloco(sel_forcado, escuro_tk))
+            partes.append(f"@media (prefers-color-scheme: dark){{{_bloco(sel_media, escuro_tk)}}}")
+            partes.append(_bloco(sel_forcado, escuro_tk))
 
     alvo = f"{seletor} " if preview else "html "
     if preview:
@@ -501,6 +621,19 @@ def avisos_de_contraste(tema: TemaMarca) -> list[str]:
             "O tom escuro está claro demais para o trilho e o tema escuro — "
             "texto branco sobre ele perde leitura."
         )
+    for campo, rotulo, tinta in (
+        ("card_claro", "card do tema claro", "#1f2328"),
+        ("fundo_claro", "fundo do tema claro", "#1f2328"),
+        ("card_escuro", "card do tema escuro", "#f3f5f6"),
+        ("fundo_escuro", "fundo do tema escuro", "#f3f5f6"),
+    ):
+        cor = getattr(c, campo)
+        if cor and contraste(cor, tinta) < 4.5:
+            avisos.append(
+                f"A cor do {rotulo} deixa o texto com pouco contraste "
+                f"({contraste(cor, tinta):.1f}:1) — "
+                + ("use um tom claro." if "claro" in campo else "use um tom escuro.")
+            )
     if c.acento and c.escuro and contraste(c.acento, c.escuro) < 3:
         avisos.append(
             "O acento quase não se destaca do tom escuro — no tema escuro, o item "
